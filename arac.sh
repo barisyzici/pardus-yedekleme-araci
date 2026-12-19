@@ -25,6 +25,9 @@ yardim_goster() {
     echo ""
     echo "Secenekler:"
     echo "  --yedekle [dizin...]  Belirtilen dizinleri (veya ayar.conf'takileri) yedekler"
+    echo "  --listele             Alinan yedekleri ad ve boyutlariyla listeler"
+    echo "  --icerik <dosya>      Secilen yedek arsivinin icerigini gosterir"
+    echo "  --dogrula <dosya>     Secilen yedegin SHA256 butunlugunu dogrular"
     echo "  -h, --yardim          Bu yardim mesajini gosterir"
 }
 
@@ -40,6 +43,32 @@ case "$1" in
     --yedekle)
         shift
         if ! yedek_al "$@"; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --listele)
+        if ! yedek_listele; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --icerik)
+        if [ -z "$2" ]; then
+            echo "Hata: --icerik icin bir yedek dosyasi belirtmelisiniz." >&2
+            exit 1
+        fi
+        if ! yedek_icerik "$2"; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --dogrula)
+        if [ -z "$2" ]; then
+            echo "Hata: --dogrula icin bir yedek dosyasi belirtmelisiniz." >&2
+            exit 1
+        fi
+        if ! yedek_dogrula "$2"; then
             exit 1
         fi
         exit 0

@@ -236,3 +236,102 @@ yedek_al() {
     echo "SHA256: ${yedek_dosyasi}.sha256"
     return 0
 }
+
+# Yedek dizinindeki yedekleri ad ve boyutlariyla listeleyen fonksiyon
+yedek_listele() {
+    local dosya boyut
+    local bulunan=0
+
+    if [ ! -d "$YEDEK_DIZINI" ]; then
+        echo "Bilgi: Yedek dizini henuz olusturulmamis ($YEDEK_DIZINI)."
+        return 0
+    fi
+
+    echo "Yedekler ($YEDEK_DIZINI):"
+    echo "------------------------------------------------"
+    # Sadece yedek_YYYY-AA-GG_SS-DD-SN.tar.gz bicimindeki dosyalari listele
+    for dosya in "$YEDEK_DIZINI"/yedek_*.tar.gz; do
+        [ -e "$dosya" ] || continue
+        if [[ "$(basename "$dosya")" =~ ^yedek_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.tar\.gz$ ]]; then
+            boyut=$(du -h "$dosya" | awk '{print $1}')
+            printf "%-35s %s\n" "$(basename "$dosya")" "$boyut"
+            bulunan=$((bulunan + 1))
+        fi
+    done
+
+    if [ "$bulunan" -eq 0 ]; then
+        echo "Kayitli yedek bulunamadi."
+    fi
+
+    return 0
+}
+
+# Secilen yedek arsivinin icerigini listeleyen fonksiyon
+# Kullanim: yedek_icerik "/yol/yedek.tar.gz"
+yedek_icerik() {
+    local yedek_dosyasi="$1"
+
+    # Sadece dosya adi verilmisse YEDEK_DIZINI icinde ara
+    if [ -n "$yedek_dosyasi" ] && [ ! -f "$yedek_dosyasi" ] && [ -f "$YEDEK_DIZINI/$yedek_dosyasi" ]; then
+        yedek_dosyasi="$YEDEK_DIZINI/$yedek_dosyasi"
+    fi
+
+    if [ -z "$yedek_dosyasi" ] || [ ! -f "$yedek_dosyasi" ]; then
+        echo "Hata: Yedek dosyasi bulunamadi ($yedek_dosyasi)." >&2
+        log_yaz "HATA" "Icerik listeleme basarisiz: Dosya yok ($yedek_dosyasi)"
+        return 1
+    fi
+
+    if ! bagimlilik_kontrol "cli"; then
+        return 1
+    fi
+
+    echo "Arsiv icerigi ($yedek_dosyasi):"
+    echo "------------------------------------------------"
+    if ! tar -tzf "$yedek_dosyasi"; then
+        echo "Hata: Yedek icerigi okunamadi ($yedek_dosyasi)." >&2
+        log_yaz "HATA" "tar -tzf basarisiz: $yedek_dosyasi"
+        return 1
+    fi
+
+    log_yaz "BILGI" "Yedek icerigi listelendi: $yedek_dosyasi"
+    return 0
+}
+
+# Secilen yedegin butunlugunu .sha256 dosyasi ile dogrulayan fonksiyon
+# Kullanim: yedek_dogrula "/yol/yedek.tar.gz"
+yedek_dogrula() {
+    local yedek_dosyasi="$1"
+    local sha_dosyasi
+
+    # Sadece dosya adi verilmisse YEDEK_DIZINI icinde ara
+    if [ -n "$yedek_dosyasi" ] && [ ! -f "$yedek_dosyasi" ] && [ -f "$YEDEK_DIZINI/$yedek_dosyasi" ]; then
+        yedek_dosyasi="$YEDEK_DIZINI/$yedek_dosyasi"
+    fi
+
+    if [ -z "$yedek_dosyasi" ] || [ ! -f "$yedek_dosyasi" ]; then
+        echo "Hata: Dogrulanacak yedek dosyasi bulunamadi ($yedek_dosyasi)." >&2
+        log_yaz "HATA" "Dogrulama basarisiz: Yedek yok ($yedek_dosyasi)"
+        return 1
+    fi
+
+    if ! bagimlilik_kontrol "cli"; then
+        return 1
+    fi
+
+    sha_dosyasi="${yedek_dosyasi}.sha256"
+    if [ ! -f "$sha_dosyasi" ]; then
+        echo "Hata: SHA256 dogrulama dosyasi bulunamadi ($sha_dosyasi)." >&2
+        log_yaz "HATA" "Dogrulama basarisiz: SHA256 dosyasi yok ($sha_dosyasi)"
+        return 1
+    fi
+
+    if ! (cd "$(dirname "$yedek_dosyasi")" && sha256sum -c "$(basename "$sha_dosyasi")"); then
+        echo "Hata: Yedek dogrulamasi BASARISIZ! Dosya bozulmus olabilir." >&2
+        log_yaz "HATA" "SHA256 dogrulamasi basarisiz: $yedek_dosyasi"
+        return 1
+    fi
+
+    log_yaz "BILGI" "Yedek dogrulandi: $yedek_dosyasi"
+    return 0
+}
