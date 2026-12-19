@@ -1,0 +1,48 @@
+#!/bin/bash
+# Pardus Yedekleme ve Geri Yukleme Araci - Ana Betik
+
+# Betigin bulundugu dizini guvenli sekilde bul
+BETIK_DIZINI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CORE_DOSYASI="$BETIK_DIZINI/lib/core.sh"
+AYAR_DOSYASI="$BETIK_DIZINI/ayar.conf"
+
+# Cekirdek kutuphaneyi yukle
+if [ ! -f "$CORE_DOSYASI" ]; then
+    echo "Hata: Cekirdek kutuphane bulunamadi ($CORE_DOSYASI)." >&2
+    exit 1
+fi
+# shellcheck source=lib/core.sh
+source "$CORE_DOSYASI"
+
+# Ayarlari yukle
+if ! ayarlari_oku "$AYAR_DOSYASI"; then
+    exit 1
+fi
+
+# Yardim metnini ekrana yazdiran fonksiyon
+yardim_goster() {
+    echo "Kullanim: ./arac.sh [SECENEK]"
+    echo ""
+    echo "Secenekler:"
+    echo "  -h, --yardim    Bu yardim mesajini gosterir"
+}
+
+# Parametre verilmemisse yardimi goster
+if [ $# -eq 0 ]; then
+    echo "Hata: Bir parametre belirtmelisiniz." >&2
+    yardim_goster
+    exit 1
+fi
+
+# Komut satiri parametrelerini isle
+case "$1" in
+    -h|--yardim)
+        yardim_goster
+        exit 0
+        ;;
+    *)
+        echo "Hata: Bilinmeyen parametre: $1" >&2
+        yardim_goster
+        exit 1
+        ;;
+esac
