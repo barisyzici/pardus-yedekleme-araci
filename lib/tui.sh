@@ -19,12 +19,7 @@ tui_yedek_sec() {
         return 1
     fi
 
-    mapfile -t dosyalar < <(
-        find "$YEDEK_DIZINI" -maxdepth 1 -type f -printf "%T@ %f\n" 2>/dev/null \
-        | sort -rn \
-        | awk '{print $2}' \
-        | grep -E '^yedek_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.tar\.gz$'
-    )
+    mapfile -t dosyalar < <(yedek_listesi_getir)
 
     if [ "${#dosyalar[@]}" -eq 0 ]; then
         whiptail --title "Bilgi" --msgbox "Kayitli yedek bulunamadi." 8 50

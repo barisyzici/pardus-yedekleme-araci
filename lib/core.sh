@@ -548,3 +548,16 @@ cron_kaldir() {
     echo "Basarili: Cron gorevi kaldirildi."
     return 0
 }
+
+# Gecerli yedek dosya adlarini yeniden eskiye sirali olarak satir satir donduren yardimci fonksiyon
+yedek_listesi_getir() {
+    if [ ! -d "$YEDEK_DIZINI" ]; then
+        return 0
+    fi
+
+    find "$YEDEK_DIZINI" -maxdepth 1 -type f -printf "%T@ %f\n" 2>/dev/null \
+        | sort -rn \
+        | awk '{print $2}' \
+        | grep -E '^yedek_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.tar\.gz$'
+    return 0
+}
