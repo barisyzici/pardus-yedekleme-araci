@@ -169,3 +169,70 @@ yazma_yetkisi_kontrol() {
 
     return 0
 }
+
+# Secilen dizinlerin tar.gz yedeğini alip yanina .sha256 dosyasi olusturan fonksiyon
+# Kullanim: yedek_al [dizin1 dizin2 ...] (bos birakilirsa KAYNAK_DIZINLER kullanilir)
+yedek_al() {
+    local kaynaklar=()
+    local dizin tarih dosya_adi yedek_dosyasi
+    local log_yolu="${LOG_DOSYASI:-$HOME/yedekleme.log}"
+
+    # Gerekli araclari ve hedef dizin yazma yetkisini kontrol et
+    if ! bagimlilik_kontrol "cli"; then
+        return 1
+    fi
+    if ! yazma_yetkisi_kontrol "$YEDEK_DIZINI"; then
+        return 1
+    fi
+
+    # Parametre verilmisse onlari, verilmemisse ayardaki KAYNAK_DIZINLER'i diziye al
+    if [ $# -gt 0 ]; then
+        kaynaklar=("$@")
+    else
+        read -r -a kaynaklar <<< "$KAYNAK_DIZINLER"
+    fi
+
+    if [ "${#kaynaklar[@]}" -eq 0 ]; then
+        echo "Hata: Yedeklenecek kaynak dizin belirtilmedi." >&2
+        log_yaz "HATA" "Yedekleme iptal: Kaynak dizin listesi bos."
+        return 1
+    fi
+
+    # Her kaynak dizinin varligini ve okuma iznini kontrol et
+    for dizin in "${kaynaklar[@]}"; do
+        if [ ! -d "$dizin" ]; then
+            echo "Hata: Kaynak dizin bulunamadi: $dizin" >&2
+            log_yaz "HATA" "Kaynak dizin bulunamadi: $dizin"
+            return 1
+        fi
+        if [ ! -r "$dizin" ]; then
+            echo "Hata: Kaynak dizini okuma yetkisi yok: $dizin" >&2
+            log_yaz "HATA" "Kaynak dizin okuma yetkisi yok: $dizin"
+            return 1
+        fi
+    done
+
+    tarih=$(date "+%Y-%m-%d_%H-%M-%S")
+    dosya_adi="yedek_${tarih}.tar.gz"
+    yedek_dosyasi="$YEDEK_DIZINI/$dosya_adi"
+
+    # Yedek arsivini olustur (hatalar log dosyasina yonlendirilir)
+    if ! tar -czf "$yedek_dosyasi" "${kaynaklar[@]}" 2>> "$log_yolu"; then
+        echo "Hata: Yedek olusturulamadi ($yedek_dosyasi)." >&2
+        log_yaz "HATA" "tar komutu basarisiz oldu: $yedek_dosyasi"
+        rm -f "$yedek_dosyasi"
+        return 1
+    fi
+
+    # Yedegin yanina SHA256 dogrulama dosyasi olustur
+    if ! (cd "$YEDEK_DIZINI" && sha256sum "$dosya_adi" > "${dosya_adi}.sha256"); then
+        echo "Hata: SHA256 dogrulama dosyasi olusturulamadi." >&2
+        log_yaz "HATA" "SHA256 dosyasi olusturulamadi: ${yedek_dosyasi}.sha256"
+        return 1
+    fi
+
+    log_yaz "BILGI" "Yedek alindi: $yedek_dosyasi"
+    echo "Basarili: Yedek olusturuldu -> $yedek_dosyasi"
+    echo "SHA256: ${yedek_dosyasi}.sha256"
+    return 0
+}

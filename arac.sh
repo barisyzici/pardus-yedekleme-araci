@@ -24,7 +24,8 @@ yardim_goster() {
     echo "Kullanim: ./arac.sh [SECENEK]"
     echo ""
     echo "Secenekler:"
-    echo "  -h, --yardim    Bu yardim mesajini gosterir"
+    echo "  --yedekle [dizin...]  Belirtilen dizinleri (veya ayar.conf'takileri) yedekler"
+    echo "  -h, --yardim          Bu yardim mesajini gosterir"
 }
 
 # Parametre verilmemisse yardimi goster
@@ -36,6 +37,13 @@ fi
 
 # Komut satiri parametrelerini isle
 case "$1" in
+    --yedekle)
+        shift
+        if ! yedek_al "$@"; then
+            exit 1
+        fi
+        exit 0
+        ;;
     -h|--yardim)
         yardim_goster
         exit 0
