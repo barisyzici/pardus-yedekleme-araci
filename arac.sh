@@ -24,11 +24,12 @@ yardim_goster() {
     echo "Kullanim: ./arac.sh [SECENEK]"
     echo ""
     echo "Secenekler:"
-    echo "  --yedekle [dizin...]  Belirtilen dizinleri (veya ayar.conf'takileri) yedekler"
-    echo "  --listele             Alinan yedekleri ad ve boyutlariyla listeler"
-    echo "  --icerik <dosya>      Secilen yedek arsivinin icerigini gosterir"
-    echo "  --dogrula <dosya>     Secilen yedegin SHA256 butunlugunu dogrular"
-    echo "  -h, --yardim          Bu yardim mesajini gosterir"
+    echo "  --yedekle [dizin...]        Belirtilen dizinleri (veya ayar.conf'takileri) yedekler"
+    echo "  --listele                   Alinan yedekleri ad ve boyutlariyla listeler"
+    echo "  --icerik <dosya>            Secilen yedek arsivinin icerigini gosterir"
+    echo "  --dogrula <dosya>           Secilen yedegin SHA256 butunlugunu dogrular"
+    echo "  --geri-yukle <dosya> <hedef> Yedegi dogrulayip hedef dizine geri yukler"
+    echo "  -h, --yardim                Bu yardim mesajini gosterir"
 }
 
 # Parametre verilmemisse yardimi goster
@@ -69,6 +70,16 @@ case "$1" in
             exit 1
         fi
         if ! yedek_dogrula "$2"; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --geri-yukle)
+        if [ -z "$2" ] || [ -z "$3" ]; then
+            echo "Hata: --geri-yukle icin <dosya> ve <hedef> belirtmelisiniz." >&2
+            exit 1
+        fi
+        if ! yedek_geri_yukle "$2" "$3"; then
             exit 1
         fi
         exit 0

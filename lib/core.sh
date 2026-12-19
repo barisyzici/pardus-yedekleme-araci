@@ -234,6 +234,9 @@ yedek_al() {
     log_yaz "BILGI" "Yedek alindi: $yedek_dosyasi"
     echo "Basarili: Yedek olusturuldu -> $yedek_dosyasi"
     echo "SHA256: ${yedek_dosyasi}.sha256"
+
+    # Belirlenen sayidan eski yedekleri otomatik temizle
+    eski_yedek_temizle
     return 0
 }
 
@@ -333,5 +336,93 @@ yedek_dogrula() {
     fi
 
     log_yaz "BILGI" "Yedek dogrulandi: $yedek_dosyasi"
+    return 0
+}
+
+# MAX_YEDEK_SAYISI degerinden eski yedekleri ve .sha256 dosyalarini silen fonksiyon
+eski_yedek_temizle() {
+    local max_yedek="${MAX_YEDEK_SAYISI:-5}"
+    local silinecek_baslangic=$((max_yedek + 1))
+    local silinecekler=()
+    local eski_dosya
+
+    if [ ! -d "$YEDEK_DIZINI" ]; then
+        return 0
+    fi
+
+    # En az 3 komutluk pipe zinciri: dosyalari tarihle bul, yeniden eskiye sirala, regex ile suz, limiti asanlari sec
+    mapfile -t silinecekler < <(
+        find "$YEDEK_DIZINI" -maxdepth 1 -type f -printf "%T@ %f\n" 2>/dev/null \
+        | sort -rn \
+        | awk '{print $2}' \
+        | grep -E '^yedek_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.tar\.gz$' \
+        | tail -n +"$silinecek_baslangic"
+    )
+
+    for eski_dosya in "${silinecekler[@]}"; do
+        [ -n "$eski_dosya" ] || continue
+        if ! rm -f "$YEDEK_DIZINI/$eski_dosya" "$YEDEK_DIZINI/${eski_dosya}.sha256"; then
+            echo "Hata: Eski yedek silinemedi ($eski_dosya)." >&2
+            log_yaz "HATA" "Eski yedek silinemedi: $eski_dosya"
+            return 1
+        fi
+        log_yaz "BILGI" "Eski yedek temizlendi: $eski_dosya"
+        echo "Temizlendi (eski yedek): $eski_dosya"
+    done
+
+    return 0
+}
+
+# Secilen yedek arsivini dogrulayip hedef dizine geri yukleyen fonksiyon
+# Kullanim: yedek_geri_yukle "<dosya>" "<hedef_dizin>" [evet]
+yedek_geri_yukle() {
+    local yedek_dosyasi="$1"
+    local hedef_dizin="$2"
+    local onay_atla="$3"
+    local log_yolu="${LOG_DOSYASI:-$HOME/yedekleme.log}"
+    local cevap
+
+    # Sadece dosya adi verilmisse YEDEK_DIZINI icinde ara
+    if [ -n "$yedek_dosyasi" ] && [ ! -f "$yedek_dosyasi" ] && [ -f "$YEDEK_DIZINI/$yedek_dosyasi" ]; then
+        yedek_dosyasi="$YEDEK_DIZINI/$yedek_dosyasi"
+    fi
+
+    if [ -z "$yedek_dosyasi" ] || [ -z "$hedef_dizin" ]; then
+        echo "Hata: Yedek dosyasi ve hedef dizin belirtilmelidir." >&2
+        log_yaz "HATA" "Geri yukleme basarisiz: Eksik parametre."
+        return 1
+    fi
+
+    # Geri yuklemeden once otomatik SHA256 dogrulamasi yap
+    echo "Geri yukleme oncesi SHA256 dogrulamasi yapiliyor..."
+    if ! yedek_dogrula "$yedek_dosyasi"; then
+        echo "Hata: Dogrulama basarisiz oldugu icin geri yukleme durduruldu." >&2
+        log_yaz "HATA" "Geri yukleme durduruldu (SHA256 hatasi): $yedek_dosyasi"
+        return 1
+    fi
+
+    # Hedef dizin yazma yetkisini kontrol et (yoksa olusturur)
+    if ! yazma_yetkisi_kontrol "$hedef_dizin"; then
+        return 1
+    fi
+
+    # Hedef dizin bos degilse uzerine yazma onayi iste
+    if [ -n "$(ls -A "$hedef_dizin" 2>/dev/null)" ] && [ "$onay_atla" != "evet" ]; then
+        read -r -p "Uyari: '$hedef_dizin' bos degil, dosyalarin uzerine yazilabilir. Devam edilsin mi? (e/h): " cevap
+        if [[ ! "$cevap" =~ ^[Ee]$ ]]; then
+            echo "Geri yukleme kullanici tarafindan iptal edildi."
+            log_yaz "BILGI" "Geri yukleme iptal edildi: $yedek_dosyasi"
+            return 1
+        fi
+    fi
+
+    if ! tar -xzf "$yedek_dosyasi" -C "$hedef_dizin" 2>> "$log_yolu"; then
+        echo "Hata: Geri yukleme sirasinda arsiv acilamadi ($yedek_dosyasi)." >&2
+        log_yaz "HATA" "tar -xzf basarisiz: $yedek_dosyasi -> $hedef_dizin"
+        return 1
+    fi
+
+    log_yaz "BILGI" "Geri yukleme tamamlandi: $yedek_dosyasi -> $hedef_dizin"
+    echo "Basarili: Yedek geri yuklendi -> $hedef_dizin"
     return 0
 }
