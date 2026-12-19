@@ -61,3 +61,47 @@ ayarlari_oku() {
 
     return 0
 }
+
+# Islem ve hata mesajlarini tarih damgasiyla log dosyasina yazan fonksiyon
+# Kullanim: log_yaz "BILGI|HATA" "Mesaj metni"
+log_yaz() {
+    local seviye="$1"
+    local mesaj="$2"
+    local log_yolu="${LOG_DOSYASI:-$HOME/yedekleme.log}"
+    local log_dizini tarih
+
+    if [ -z "$mesaj" ]; then
+        echo "Hata: Log mesaji bos olamaz." >&2
+        return 1
+    fi
+
+    # Log dosyasinin bulunacagi dizin yoksa olustur
+    log_dizini=$(dirname "$log_yolu")
+    if [ ! -d "$log_dizini" ]; then
+        if ! mkdir -p "$log_dizini"; then
+            echo "Hata: Log dizini olusturulamadi ($log_dizini)." >&2
+            return 1
+        fi
+    fi
+
+    tarih=$(date "+%Y-%m-%d %H:%M:%S")
+
+    case "$seviye" in
+        HATA)
+            # Hata mesajini stderr uzerinden 2>> ile log dosyasina ekle
+            if ! { echo "[$tarih] [HATA] $mesaj" >&2; } 2>> "$log_yolu"; then
+                echo "Hata: Log dosyasina yazilamadi ($log_yolu)." >&2
+                return 1
+            fi
+            ;;
+        *)
+            # Bilgi/islem mesajini stdout uzerinden >> ile log dosyasina ekle
+            if ! echo "[$tarih] [BILGI] $mesaj" >> "$log_yolu"; then
+                echo "Hata: Log dosyasina yazilamadi ($log_yolu)." >&2
+                return 1
+            fi
+            ;;
+    esac
+
+    return 0
+}
