@@ -24,6 +24,7 @@ yardim_goster() {
     echo "Kullanim: ./arac.sh [SECENEK]"
     echo ""
     echo "Secenekler:"
+    echo "  --tui                        Terminal arayuzunu (whiptail) baslatir"
     echo "  --yedekle [dizin...]        Belirtilen dizinleri (veya ayar.conf'takileri) yedekler"
     echo "  --listele                   Alinan yedekleri ad ve boyutlariyla listeler"
     echo "  --icerik <dosya>            Secilen yedek arsivinin icerigini gosterir"
@@ -44,6 +45,19 @@ fi
 
 # Komut satiri parametrelerini isle
 case "$1" in
+    --tui)
+        TUI_DOSYASI="$BETIK_DIZINI/lib/tui.sh"
+        if [ ! -f "$TUI_DOSYASI" ]; then
+            echo "Hata: TUI kutuphanesi bulunamadi ($TUI_DOSYASI)." >&2
+            exit 1
+        fi
+        # shellcheck source=lib/tui.sh
+        source "$TUI_DOSYASI"
+        if ! tui_baslat; then
+            exit 1
+        fi
+        exit 0
+        ;;
     --yedekle)
         shift
         if ! yedek_al "$@"; then
