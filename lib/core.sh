@@ -12,6 +12,7 @@ ayarlari_oku() {
     MAX_YEDEK_SAYISI=5
     LOG_DOSYASI="$HOME/yedekleme.log"
     RAPOR_DOSYASI="$HOME/yedek_rapor.txt"
+    CRON_ZAMAN="0 2 * * *"
 
     # Dosya yolu bos mu veya dosya mevcut mu kontrol et
     if [ -z "$ayar_dosyasi" ] || [ ! -f "$ayar_dosyasi" ]; then
@@ -55,6 +56,7 @@ ayarlari_oku() {
                     ;;
                 LOG_DOSYASI) LOG_DOSYASI="$deger" ;;
                 RAPOR_DOSYASI) RAPOR_DOSYASI="$deger" ;;
+                CRON_ZAMAN) CRON_ZAMAN="$deger" ;;
             esac
         fi
     done < "$ayar_dosyasi"
@@ -424,5 +426,125 @@ yedek_geri_yukle() {
 
     log_yaz "BILGI" "Geri yukleme tamamlandi: $yedek_dosyasi -> $hedef_dizin"
     echo "Basarili: Yedek geri yuklendi -> $hedef_dizin"
+    return 0
+}
+
+# Alinan yedekleri, boyutlarini ve kalan disk alanini raporlayan fonksiyon
+rapor_uret() {
+    local rapor_yolu="${RAPOR_DOSYASI:-$HOME/yedek_rapor.txt}"
+    local rapor_dizini disk_yolu disk_ozeti tarih toplam_boyut
+
+    if ! bagimlilik_kontrol "cli"; then
+        return 1
+    fi
+
+    rapor_dizini=$(dirname "$rapor_yolu")
+    if ! yazma_yetkisi_kontrol "$rapor_dizini"; then
+        return 1
+    fi
+
+    # Yedek dizini yoksa disk alanini kontrol etmek icin HOME kullan
+    if [ -d "$YEDEK_DIZINI" ]; then
+        disk_yolu="$YEDEK_DIZINI"
+        toplam_boyut=$(du -sh "$YEDEK_DIZINI" | awk '{print $1}')
+    else
+        disk_yolu="$HOME"
+        toplam_boyut="0"
+    fi
+
+    # En az 3 komutluk pipe zinciri ile disk alan bilgisini ozetle
+    disk_ozeti=$(df -h "$disk_yolu" | tail -n 1 | awk '{print "Toplam: "$2" | Kullanilan: "$3" | Kalan: "$4" ("$5" dolu)"}')
+    if [ -z "$disk_ozeti" ]; then
+        echo "Hata: Disk alani bilgisi alinamadi." >&2
+        log_yaz "HATA" "df -h ile disk bilgisi alinamadi."
+        return 1
+    fi
+
+    tarih=$(date "+%Y-%m-%d %H:%M:%S")
+
+    # Raporu RAPOR_DOSYASI'na yaz
+    if ! {
+        echo "================================================"
+        echo "PARDUS YEDEKLEME RAPORU - $tarih"
+        echo "================================================"
+        yedek_listele
+        echo "------------------------------------------------"
+        echo "Yedek Dizini Toplam Boyut : $toplam_boyut"
+        echo "Disk Durumu ($disk_yolu)  : $disk_ozeti"
+        echo "================================================"
+    } > "$rapor_yolu"; then
+        echo "Hata: Rapor dosyasina yazilamadi ($rapor_yolu)." >&2
+        log_yaz "HATA" "Rapor yazilamadi: $rapor_yolu"
+        return 1
+    fi
+
+    cat "$rapor_yolu"
+    log_yaz "BILGI" "Rapor uretildi: $rapor_yolu"
+    return 0
+}
+
+# --rapor komutunu tam yoluyla crontab'a ekleyen fonksiyon
+cron_ekle() {
+    local cron_zaman="${CRON_ZAMAN:-0 2 * * *}"
+    local arac_yolu yeni_satir mevcut_cron
+
+    if ! command -v crontab >/dev/null 2>&1; then
+        echo "Hata: 'crontab' komutu bulunamadi." >&2
+        log_yaz "HATA" "Crontab bagimliligi eksik."
+        return 1
+    fi
+
+    arac_yolu="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/arac.sh"
+    yeni_satir="$cron_zaman $arac_yolu --rapor >/dev/null 2>&1"
+
+    # Ayni gorev zaten ekliyse tekrar ekleme
+    if crontab -l 2>/dev/null | grep -Fq "$arac_yolu --rapor"; then
+        echo "Bilgi: Cron gorevi zaten ekli ($arac_yolu --rapor)."
+        return 0
+    fi
+
+    mevcut_cron=$(crontab -l 2>/dev/null || true)
+    if ! printf "%s\n%s\n" "$mevcut_cron" "$yeni_satir" | grep -v '^$' | crontab -; then
+        echo "Hata: Crontab guncellenemedi." >&2
+        log_yaz "HATA" "Crontab'a gorev eklenemedi."
+        return 1
+    fi
+
+    log_yaz "BILGI" "Cron gorevi eklendi: $yeni_satir"
+    echo "Basarili: Cron gorevi eklendi -> $yeni_satir"
+    return 0
+}
+
+# --rapor komutunu crontab'dan kaldiran fonksiyon
+cron_kaldir() {
+    local arac_yolu yeni_cron
+
+    if ! command -v crontab >/dev/null 2>&1; then
+        echo "Hata: 'crontab' komutu bulunamadi." >&2
+        log_yaz "HATA" "Crontab bagimliligi eksik."
+        return 1
+    fi
+
+    arac_yolu="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/arac.sh"
+
+    if ! crontab -l 2>/dev/null | grep -Fq "$arac_yolu --rapor"; then
+        echo "Bilgi: Kaldirilacak cron gorevi bulunamadi."
+        return 0
+    fi
+
+    # Sadece bu araca ait --rapor satirini cikar, diger cron satirlarina dokunma
+    yeni_cron=$(crontab -l 2>/dev/null | grep -Fv "$arac_yolu --rapor" || true)
+    if [ -z "$yeni_cron" ]; then
+        crontab -r 2>/dev/null || true
+    else
+        if ! printf "%s\n" "$yeni_cron" | crontab -; then
+            echo "Hata: Crontab'dan gorev kaldirilamadi." >&2
+            log_yaz "HATA" "Crontab'dan gorev kaldirilamadi."
+            return 1
+        fi
+    fi
+
+    log_yaz "BILGI" "Cron gorevi kaldirildi: $arac_yolu --rapor"
+    echo "Basarili: Cron gorevi kaldirildi."
     return 0
 }

@@ -29,7 +29,10 @@ yardim_goster() {
     echo "  --icerik <dosya>            Secilen yedek arsivinin icerigini gosterir"
     echo "  --dogrula <dosya>           Secilen yedegin SHA256 butunlugunu dogrular"
     echo "  --geri-yukle <dosya> <hedef> Yedegi dogrulayip hedef dizine geri yukler"
-    echo "  -h, --yardim                Bu yardim mesajini gosterir"
+    echo "  --rapor                      Yedek ve disk alani raporu uretir"
+    echo "  --cron-ekle                  Rapor gorevini crontab'a ekler"
+    echo "  --cron-kaldir                Rapor gorevini crontab'dan kaldirir"
+    echo "  -h, --yardim                 Bu yardim mesajini gosterir"
 }
 
 # Parametre verilmemisse yardimi goster
@@ -80,6 +83,24 @@ case "$1" in
             exit 1
         fi
         if ! yedek_geri_yukle "$2" "$3"; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --rapor)
+        if ! rapor_uret; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --cron-ekle)
+        if ! cron_ekle; then
+            exit 1
+        fi
+        exit 0
+        ;;
+    --cron-kaldir)
+        if ! cron_kaldir; then
             exit 1
         fi
         exit 0
