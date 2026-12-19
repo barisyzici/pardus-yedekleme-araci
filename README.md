@@ -281,19 +281,4 @@ Pencere açmadan doğrudan parametrelerle çalışır:
 
 ---
 
-## Zorunlu Özellikler Tablosu
 
-Proje yönergesinin 4. bölümündeki zorunlu maddelerin kodda karşılandığı dosya ve satır numaraları aşağıdadır:
-
-| No | Özellik | Karşılandığı Dosya ve Satırlar |
-| :---: | :--- | :--- |
-| 1 | **Üç çalışma kipi (GUI, TUI, CLI)** | `arac.sh` (satır 48–143), `lib/gui.sh` (`gui_baslat`, satır 64–180), `lib/tui.sh` (`tui_baslat`, satır 43–151) |
-| 2 | **Cron ile zamanlama** | `lib/core.sh` (`cron_ekle` satır 487–516, `cron_kaldir` satır 519–550), `arac.sh` (satır 123–134) |
-| 3 | **Günlük (log) tutma (`>>` ve `2>>`)** | `lib/core.sh` (`log_yaz`, satır 69–109; `2>>` satır 94, `>>` satır 101; `tar ... 2>>` satır 222 ve 421) |
-| 4 | **Fonksiyonlar (en az 3)** | `lib/core.sh` (14 fonksiyon: satır 6, 69, 113, 147, 177, 246, 276, 308, 345, 380, 433, 487, 519, 553), `arac.sh` (satır 23), `lib/gui.sh` (satır 5, 24, 64), `lib/tui.sh` (satır 5, 12, 43) |
-| 5 | **Koşul ve döngüler (`if`, `case`, `for`/`while`)** | `if`: `arac.sh` (satır 10, 18, 41) ve `lib/core.sh`; `case`: `arac.sh` (satır 48–143), `lib/core.sh` (satır 45–59, 91–106, 120–128); `while`: `lib/core.sh` (satır 30), `lib/gui.sh` (satır 72), `lib/tui.sh` (satır 51); `for`: `lib/core.sh` (satır 130, 205, 257, 364) |
-| 6 | **Dizi (Bash array)** | `lib/core.sh` (`araclar` satır 115, `kaynaklar` satır 178, `silinecekler` satır 348), `lib/gui.sh` (satır 25–26, 70), `lib/tui.sh` (satır 13–14, 49) |
-| 7 | **Pipe zinciri (en az 3 komut)** | `lib/core.sh`: `find \| sort \| awk \| grep \| tail` (satır 357–361), `df -h \| tail \| awk` (satır 456), `find \| sort \| awk \| grep` (satır 558–561) |
-| 8 | **Düzenli ifade (regex)** | `lib/core.sh`: `sed -E` ile tırnak temizleme (satır 38), `grep -E` ile yedek adı eşleştirme (satır 360, 561), `[[ ... =~ ... ]]` doğrulamaları (satır 32, 50, 259, 413) |
-| 9 | **Ayarlar (ayar dosyası okuma)** | `ayar.conf` (satır 1–18), `lib/core.sh` (`ayarlari_oku`, satır 6–64), `arac.sh` (satır 18–20) |
-| 10 | **Hata kontrolü (çıkış kodu, bağımlılık, yetki, girdi)** | `lib/core.sh`: `bagimlilik_kontrol` (satır 113–143), `yazma_yetkisi_kontrol` (satır 147–173) ve tüm komutlarda `if ! ...` çıkış kodu kontrolü (satır 38, 83, 222, 230, 296, 334, 400, 421, 466, 507) |
