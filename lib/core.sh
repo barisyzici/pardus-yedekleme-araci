@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2034
 # Cekirdek islevler kutuphanesi
 
 # Ayar dosyasini okuyup global degiskenlere yukleyen fonksiyon
@@ -33,8 +34,7 @@ ayarlari_oku() {
             deger="${BASH_REMATCH[2]}"
 
             # Bastaki ve sondaki tirnak isaretlerini temizle
-            deger=$(echo "$deger" | sed -E 's/^["'\'']|["'\'']$//g')
-            if [ $? -ne 0 ]; then
+            if ! deger=$(echo "$deger" | sed -E 's/^["'\'']|["'\'']$//g'); then
                 echo "Hata: Ayar satiri islenemedi ($anahtar)." >&2
                 return 1
             fi
