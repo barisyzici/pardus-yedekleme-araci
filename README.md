@@ -1,1 +1,1 @@
-# pardus-yedekleme-araci
+# Pardus Yedekleme ve Geri Yükleme Aracı
