@@ -24,6 +24,7 @@ yardim_goster() {
     echo "Kullanim: ./arac.sh [SECENEK]"
     echo ""
     echo "Secenekler:"
+    echo "  --gui                        Grafik arayuzu (zenity) baslatir"
     echo "  --tui                        Terminal arayuzunu (whiptail) baslatir"
     echo "  --yedekle [dizin...]        Belirtilen dizinleri (veya ayar.conf'takileri) yedekler"
     echo "  --listele                   Alinan yedekleri ad ve boyutlariyla listeler"
@@ -45,6 +46,19 @@ fi
 
 # Komut satiri parametrelerini isle
 case "$1" in
+    --gui)
+        GUI_DOSYASI="$BETIK_DIZINI/lib/gui.sh"
+        if [ ! -f "$GUI_DOSYASI" ]; then
+            echo "Hata: GUI kutuphanesi bulunamadi ($GUI_DOSYASI)." >&2
+            exit 1
+        fi
+        # shellcheck source=lib/gui.sh
+        source "$GUI_DOSYASI"
+        if ! gui_baslat; then
+            exit 1
+        fi
+        exit 0
+        ;;
     --tui)
         TUI_DOSYASI="$BETIK_DIZINI/lib/tui.sh"
         if [ ! -f "$TUI_DOSYASI" ]; then
