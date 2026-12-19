@@ -105,3 +105,67 @@ log_yaz() {
 
     return 0
 }
+
+# Gerekli sistem araclarinin kurulu olup olmadigini kontrol eden fonksiyon
+# Kullanim: bagimlilik_kontrol [cli|gui|tui|hepsi]
+bagimlilik_kontrol() {
+    local kip="${1:-hepsi}"
+    local araclar=("tar" "sha256sum" "df")
+    local eksik_sayisi=0
+    local arac
+
+    case "$kip" in
+        cli) ;;
+        gui) araclar+=("zenity") ;;
+        tui) araclar+=("whiptail") ;;
+        hepsi) araclar+=("zenity" "whiptail") ;;
+        *)
+            echo "Hata: Gecersiz kip ($kip)." >&2
+            return 1
+            ;;
+    esac
+
+    for arac in "${araclar[@]}"; do
+        if ! command -v "$arac" >/dev/null 2>&1; then
+            echo "Hata: Gerekli bagimlilik eksik: '$arac' bulunamadi. Lutfen kurunuz." >&2
+            log_yaz "HATA" "Eksik bagimlilik: $arac"
+            eksik_sayisi=$((eksik_sayisi + 1))
+        fi
+    done
+
+    if [ "$eksik_sayisi" -gt 0 ]; then
+        return 1
+    fi
+
+    return 0
+}
+
+# Hedef dizinin varligini ve yazma yetkisini kontrol eden fonksiyon
+# Kullanim: yazma_yetkisi_kontrol "/hedef/dizin"
+yazma_yetkisi_kontrol() {
+    local hedef_dizin="$1"
+
+    if [ -z "$hedef_dizin" ]; then
+        echo "Hata: Hedef dizin belirtilmedi." >&2
+        log_yaz "HATA" "Yazma yetkisi kontrolu: Hedef dizin bos."
+        return 1
+    fi
+
+    # Dizin yoksa olusturmayi dene
+    if [ ! -d "$hedef_dizin" ]; then
+        if ! mkdir -p "$hedef_dizin" 2>/dev/null; then
+            echo "Hata: Hedef dizin olusturulamadi (yetki yetersiz olabilir): $hedef_dizin" >&2
+            log_yaz "HATA" "Hedef dizin olusturulamadi: $hedef_dizin"
+            return 1
+        fi
+    fi
+
+    # Yazma izni kontrolu
+    if [ ! -w "$hedef_dizin" ]; then
+        echo "Hata: Hedef dizine yazma yetkisi yok: $hedef_dizin" >&2
+        log_yaz "HATA" "Yazma yetkisi yok: $hedef_dizin"
+        return 1
+    fi
+
+    return 0
+}
