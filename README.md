@@ -11,7 +11,7 @@ Araç üç farklı kipte çalışır ve tüm iş mantığı tek bir çekirdek k�
 
 ## Tanıtım Videosu
 
-YouTube tanıtım videosu bağlantısı: **VIDEO_LINKI_BURAYA**
+YouTube tanıtım videosu bağlantısı: [**VIDEO**](https://www.youtube.com/watch?v=Bde3rTc7kb8)
 
 ---
 
