@@ -43,7 +43,7 @@ sudo apt install -y tar coreutils cron zenity whiptail
 ## Kurulum
 
 ```bash
-git clone [<DEPO_BAGLANTISI>](https://github.com/barisyzici/pardus-yedekleme-araci.git)
+git clone [**DEPO_BAGLANTISI**](https://github.com/barisyzici/pardus-yedekleme-araci.git)
 cd pardus-yedekleme-araci
 chmod +x arac.sh
 ```
